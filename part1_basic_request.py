@@ -1,37 +1,19 @@
-"""
-Part 1: Basic GET Request
-=========================
-Difficulty: Beginner
-
-Learn: How to make a simple GET request and view the response.
-
-We'll use JSONPlaceholder - a free fake API for testing.
-"""
-
 import requests
 
-# Step 1: Define the API URL
-url = "https://jsonplaceholder.typicode.com/posts/1"
+print("=== EXERCISE 1: Fetch Post 5 ===")
+url1 = "https://jsonplaceholder.typicode.com/posts/5"
+res1 = requests.get(url1)
+print("Status Code:", res1.status_code)
+print(res1.json())
 
-# Step 2: Make a GET request
-response = requests.get(url)
+print("\n=== EXERCISE 2: Fetch All Users ===")
+url2 = "https://jsonplaceholder.typicode.com/users"
+res2 = requests.get(url2)
+print("Status Code:", res2.status_code)
+print(res2.json())
 
-# Step 3: Print the response
-print("=== Basic API Request ===\n")
-print(f"URL: {url}")
-print(f"Status Code: {response.status_code}")
-print(f"\nResponse Data:")
-print(response.json())
-
-
-# --- EXERCISES ---
-# Try these on your own:
-#
-# Exercise 1: Change the URL to fetch post number 5
-#             Hint: Change /posts/1 to /posts/5
-#
-# Exercise 2: Fetch a list of all users
-#             URL: https://jsonplaceholder.typicode.com/users
-#
-# Exercise 3: What happens if you fetch a post that doesn't exist?
-#             Try: https://jsonplaceholder.typicode.com/posts/999
+print("\n=== EXERCISE 3: Fetch Non-Existing Post ===")
+url3 = "https://jsonplaceholder.typicode.com/posts/999"
+res3 = requests.get(url3)
+print("Status Code:", res3.status_code)
+print(res3.json())

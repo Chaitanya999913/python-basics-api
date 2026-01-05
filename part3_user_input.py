@@ -1,26 +1,19 @@
-"""
-Part 3: Dynamic Queries with User Input
-=======================================
-Difficulty: Intermediate
-
-Learn:
-- Using input() to make dynamic API requests
-- Building URLs with f-strings
-- Query parameters in URLs
-"""
-
 import requests
+
+OMDB_API_KEY = "your_api_key_here"  # Replace with your OMDb API key
 
 
 def get_user_info():
     """Fetch user info based on user input."""
     print("=== User Information Lookup ===\n")
-
     user_id = input("Enter user ID (1-10): ")
+
+    if not user_id.isdigit():
+        print("Invalid user ID! Must be a number.")
+        return
 
     url = f"https://jsonplaceholder.typicode.com/users/{user_id}"
     response = requests.get(url)
-
     if response.status_code == 200:
         data = response.json()
         print(f"\n--- User #{user_id} Info ---")
@@ -33,64 +26,141 @@ def get_user_info():
 
 
 def search_posts():
-    """Search posts by user ID."""
+    """Search posts by user ID and optionally show comments."""
     print("\n=== Post Search ===\n")
-
     user_id = input("Enter user ID to see their posts (1-10): ")
 
-    # Using query parameters
+    if not user_id.isdigit():
+        print("Invalid user ID! Must be a number.")
+        return
+
     url = "https://jsonplaceholder.typicode.com/posts"
     params = {"userId": user_id}
-
     response = requests.get(url, params=params)
     posts = response.json()
 
-    if posts:
-        print(f"\n--- Posts by User #{user_id} ---")
-        for i, post in enumerate(posts, 1):
-            print(f"{i}. {post['title']}")
-    else:
+    if not posts:
         print("No posts found for this user.")
+        return
+
+    print(f"\n--- Posts by User #{user_id} ---")
+    for i, post in enumerate(posts, 1):
+        print(f"{i}. {post['title']}")
+
+    # Ask if user wants to see comments for a post
+    choice = input("\nDo you want to see comments for a post? (y/n): ").lower()
+    if choice == "y":
+        post_number = input(f"Enter post number (1-{len(posts)}): ")
+        if post_number.isdigit() and 1 <= int(post_number) <= len(posts):
+            post_id = posts[int(post_number) - 1]['id']
+            show_comments(post_id)
+        else:
+            print("Invalid post number.")
+
+
+def show_comments(post_id):
+    """Fetch and display comments for a post."""
+    url = f"https://jsonplaceholder.typicode.com/posts/{post_id}/comments"
+    response = requests.get(url)
+    comments = response.json()
+    print(f"\n--- Comments for Post #{post_id} ---")
+    for c in comments:
+        print(f"{c['name']} ({c['email']}): {c['body']}\n")
+
+
+def search_todos():
+    """Search todos by completion status."""
+    print("\n=== Todo Search ===\n")
+    status = input("Completed? (true/false): ").lower()
+
+    if status not in ["true", "false"]:
+        print("Invalid input! Enter true or false.")
+        return
+
+    url = "https://jsonplaceholder.typicode.com/todos"
+    params = {"completed": status}
+    response = requests.get(url, params=params)
+    todos = response.json()
+
+    print(f"\nFound {len(todos)} todos:")
+    for todo in todos[:5]:
+        print("-", todo["title"])
 
 
 def get_crypto_price():
-    """Fetch cryptocurrency price based on user input."""
+    """Fetch cryptocurrency price."""
     print("\n=== Cryptocurrency Price Checker ===\n")
-
     print("Available coins: btc-bitcoin, eth-ethereum, doge-dogecoin")
-    coin_id = input("Enter coin ID (e.g., btc-bitcoin): ").lower().strip()
-
+    coin_id = input("Enter coin ID: ").lower().strip()
     url = f"https://api.coinpaprika.com/v1/tickers/{coin_id}"
     response = requests.get(url)
 
     if response.status_code == 200:
         data = response.json()
-        price_usd = data['quotes']['USD']['price']
-        change_24h = data['quotes']['USD']['percent_change_24h']
-
+        usd = data['quotes']['USD']
         print(f"\n--- {data['name']} ({data['symbol']}) ---")
-        print(f"Price: ${price_usd:,.2f}")
-        print(f"24h Change: {change_24h:+.2f}%")
+        print(f"Price: ${usd['price']:,.2f}")
+        print(f"24h Change: {usd['percent_change_24h']:+.2f}%")
     else:
         print(f"\nCoin '{coin_id}' not found!")
-        print("Try: btc-bitcoin, eth-ethereum, doge-dogecoin")
+
+
+def get_weather():
+    """Fetch weather for supported cities."""
+    print("\n=== Weather Checker ===\n")
+    cities = {"delhi": (28.61, 77.23), "mumbai": (19.07, 72.87), "pune": (18.52, 73.85)}
+    city = input("Enter city: ").lower()
+    if city not in cities:
+        print("City not supported.")
+        return
+
+    lat, lon = cities[city]
+    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current_weather=true"
+    response = requests.get(url)
+    weather = response.json()["current_weather"]
+    print(f"\nWeather in {city.title()}")
+    print("Temperature:", weather["temperature"], "°C")
+    print("Wind Speed:", weather["windspeed"], "km/h")
+
+
+# ------------------ OMDb API ------------------
+def search_movies():
+    """Fetch movie info using OMDb API."""
+    if OMDB_API_KEY == "your_api_key_here":
+        print("\nPlease set your OMDb API key first!")
+        return
+
+    query = input("Enter movie title to search: ")
+    url = f"http://www.omdbapi.com/?apikey={OMDB_API_KEY}&t={query}"
+    response = requests.get(url)
+    if response.status_code == 200:
+        data = response.json()
+        if data.get("Response") == "True":
+            print(f"\nTitle: {data['Title']}")
+            print(f"Year: {data['Year']}")
+            print(f"Genre: {data['Genre']}")
+            print(f"Director: {data['Director']}")
+            print(f"IMDB Rating: {data['imdbRating']}")
+            print(f"Plot: {data['Plot']}")
+        else:
+            print("Movie not found!")
+    else:
+        print("Error fetching movie data.")
 
 
 def main():
     """Main menu for the program."""
-    print("=" * 40)
-    print("  Dynamic API Query Demo")
-    print("=" * 40)
-
     while True:
         print("\nChoose an option:")
         print("1. Look up user info")
         print("2. Search posts by user")
         print("3. Check crypto price")
-        print("4. Exit")
+        print("4. Weather")
+        print("5. Search todos")
+        print("6. Search movies (OMDb API)")
+        print("7. Exit")
 
-        choice = input("\nEnter choice (1-4): ")
-
+        choice = input("Enter choice: ").strip()
         if choice == "1":
             get_user_info()
         elif choice == "2":
@@ -98,10 +168,15 @@ def main():
         elif choice == "3":
             get_crypto_price()
         elif choice == "4":
-            print("\nGoodbye!")
+            get_weather()
+        elif choice == "5":
+            search_todos()
+        elif choice == "6":
+            search_movies()
+        elif choice == "7":
             break
         else:
-            print("Invalid choice. Please try again.")
+            print("Invalid choice.")
 
 
 if __name__ == "__main__":
